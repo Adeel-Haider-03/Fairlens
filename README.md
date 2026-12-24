@@ -243,9 +243,10 @@ These are different methods from the tabular pipeline and are named separately.
 | + Group thresholds (from validation)      | 0.795    | 0.795         | −0.084 | 0.729 |
 
 These methods did not achieve fairness on Fitzpatrick17k. The thresholds looked
-fair by DI on validation (0.825) but not on test (0.729). Separately, four SMOTE
-variants on ResNet features with logistic regression all widened the skin-tone
-gap (DI 0.52–0.61).
+fair by DI on validation (0.825) but not on test (0.729). Four SMOTE variants
+were also tried on ResNet features with logistic regression (DI 0.52–0.61). They
+do not show the effect of SMOTE, because the classifier changed too and a second
+baseline run reached a similar DI (0.604).
 
 > ⚠️ **How to read these results**
 >
