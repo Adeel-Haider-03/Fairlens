@@ -249,17 +249,19 @@ gap (DI 0.52–0.61).
 
 > ⚠️ **How to read these results**
 >
-> - **Preliminary:** one run per method. A second baseline run gave DI 0.604, so
->   small differences mean little. No clinical claims.
+> - **Preliminary:** single runs, not averages. Repeat runs gave DI 0.604 for the
+>   baseline and 0.666 for the fairness loss, so small differences mean little.
+>   No clinical claims.
 > - **Reweighing had no effect:** its sampling weights were computed in shuffled
 >   order and applied to the wrong images. Its result is left out, and these runs
 >   say nothing about whether Reweighing helps or harms image models. The other
 >   steps used correct labels and skin tones.
 > - **Accuracy:** the final 0.795 is below always predicting "not malignant"
 >   (about 0.86).
-> - **Notebook version:** the notebook in this repository is an earlier version.
->   Its saved outputs match the baseline and SMOTE figures, but not the last two
->   table rows, the validation DI or the second baseline run.
+> - **Notebook:** it contains the saved outputs behind this table, from more than
+>   one session. Sample patient photos, image links and install logs were removed
+>   and folder names shortened. The method code and numerical results are
+>   unchanged.
 
 ---
 
