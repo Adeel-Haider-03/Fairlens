@@ -13,7 +13,7 @@ framework of **Loganathan et al. (2025)** — **Reweighing → Adversarial Debia
 (ADB) → Calibrated Equalised Odds (CEO)** — built on IBM's **AIF360** toolkit and
 evaluated across four models (Random Forest, XGBoost, LightGBM, TabNet) and
 multiple real-world datasets. It provides both an interactive dashboard and a
-rigorously-evaluated research pipeline, and it reports several methodological
+multi-seed research pipeline, and it reports several methodological
 findings not surfaced in the original study.
 
 ---
@@ -31,7 +31,8 @@ findings not surfaced in the original study.
 - [Pipeline](#pipeline)
 - [Tech Stack](#tech-stack)
 - [Documentation](#documentation)
-- [Citation](#citation)
+- [Authors and Citation](#authors-and-citation)
+- [Corrections](#corrections)
 
 ---
 
@@ -46,8 +47,8 @@ defendants. FairLens:
   Equal-Opportunity Difference (EOD).
 - **Mitigates** bias with the paper's three-stage pipeline (pre- / in- /
   post-processing).
-- **Reports honestly** — under a strict, leakage-controlled, multi-seed
-  evaluation protocol that exposes what the framework really does.
+- **Reports honestly** — under a seeded, multi-seed protocol with a separate
+  validation set, including the cases where the framework does not work.
 
 This is a **replication study**: we reproduce the framework faithfully and report
 what we observe. Where our results differ from the original, we describe the
@@ -58,29 +59,35 @@ difference without asserting error in a work whose code we cannot inspect.
 ## Key Findings
 
 1. **High accuracy ≠ fairness.** All four models reach ~85–87% accuracy at
-   baseline yet fail every fairness threshold (DI ≈ 0.55 on Adult).
-2. **Bias is proxy-mediated.** The direct feature importance of `race` is ~1%,
-   yet the models are strongly biased — bias flows through correlated features.
-3. **SMOTE does not improve fairness** and, in several cases, worsens it; one
-   variant produced a _degenerate_ model that only _looked_ fair.
-4. **The framework reduces bias.** On Adult, the full pipeline moves SPD from
-   −0.101 to **−0.035** and DI from 0.60 to **0.80** at ~84% accuracy.
-5. **ADB and CEO are model-agnostic.** AIF360's Adversarial Debiasing is a
-   standalone classifier that ignores the base model, so the ADB and CEO stages
-   are **identical across all four models by design**. Apparent per-model
-   differences in an early unseeded run were random-initialisation noise.
-6. **ADB is highly unstable** — DI at the ADB stage varies with a standard
-   deviation of ≈ 0.22 across seeds, whereas Reweighing is stable (≈ 0.03).
-7. **We could not reproduce the reported ~96% accuracy**; under leakage-controlled
-   evaluation we obtain **~84%**, consistent with independent published work.
+   baseline on Adult, yet fail the SPD and DI thresholds (DI ≈ 0.55). They do
+   pass the AOD and EOD thresholds.
+2. **Low feature importance does not mean low disparity.** The feature importance
+   of `race` is ~1%, yet the models show a large disparity. We did not test how
+   the disparity arises, so this does not prove that proxy features cause it.
+3. **SMOTE did not improve fairness on Adult** (one seed). Standard, Borderline
+   and ADASYN oversampling widened the gap, apart from one _degenerate_ model
+   that only _looked_ fair. The K-Means results are identical to Standard SMOTE,
+   consistent with a silent fallback in the code, so K-Means was not really
+   tested. Results on the other datasets were mixed.
+4. **The full pipeline moves average outcome parity closer, but unstably.** On
+   Adult, mean SPD goes from −0.093 (RF baseline) to **−0.035 ± 0.038** and mean
+   DI from 0.565 to **0.796 ± 0.223** at ~84% accuracy.
+5. **ADB is model-agnostic.** AIF360's Adversarial Debiasing is a standalone
+   classifier that ignores the base model, so its results are **identical across
+   all four models**, as are the CEO results built on them. (On German Credit the
+   guard keeps each model's own Reweighing result instead.) Apparent per-model
+   differences in an early run came from leaving ADB unseeded.
+6. **ADB is highly unstable** — on Adult, DI at the ADB stage has a standard
+   deviation of ≈ 0.24 over five seeds (≈ 0.22 after CEO), against ≈ 0.03 for
+   Reweighing. Each seed changes both the data split and the training seed.
+7. **We could not reproduce the reported ~96% accuracy**; under our protocol we
+   obtain **~84%**. The original code is not available and the cause of the
+   difference is unknown.
 8. **A "do-no-harm" guard is required** for small datasets (e.g. German Credit),
    where post-processing otherwise collapses the model.
-9. **On images, the framework does not achieve fairness under leakage-free
-   evaluation.** AIF360's ADB does not transfer to deep ResNet features; even with
-   an adapted pipeline, Fitzpatrick17k DI improves only marginally (0.67 → 0.73,
-   still < 0.8) at an 11-point accuracy cost. Validation-calibrated thresholds
-   (val DI 0.83) fail to generalise to test (DI 0.73) — the earlier apparent
-   "success" (DI 0.82) was test-set leakage.
+9. **The image extension is inconclusive.** A data-ordering defect affects every
+   stage after the baseline, so those results should not be used. See
+   [Image-domain extension](#image-domain-extension-fitzpatrick17k).
 
 ---
 
@@ -88,19 +95,20 @@ difference without asserting error in a work whose code we cannot inspect.
 
 ### Adult Census — full pipeline (5-seed mean ± std)
 
-| Stage                       | Accuracy         | SPD               | DI               | AOD       | EOD       |
-| --------------------------- | ---------------- | ----------------- | ---------------- | --------- | --------- |
-| Baseline (RF)               | 0.857            | −0.093            | 0.565            | −0.041    | −0.049    |
-| + Reweighing (RF)           | 0.856            | −0.089            | 0.582            | −0.034    | −0.037    |
-| + ADB _(shared)_            | 0.851            | −0.063 ±0.051     | 0.700 ±0.244     | 0.000     | 0.014     |
-| **+ CEO _(shared, final)_** | **0.839 ±0.010** | **−0.035 ±0.038** | **0.796 ±0.223** | **0.046** | **0.096** |
+| Stage                       | Accuracy         | SPD               | DI               | AOD              | EOD              |
+| --------------------------- | ---------------- | ----------------- | ---------------- | ---------------- | ---------------- |
+| Baseline (RF)               | 0.857            | −0.093            | 0.565            | −0.041           | −0.049           |
+| + Reweighing (RF)           | 0.856            | −0.089            | 0.582            | −0.034           | −0.037           |
+| + ADB _(shared)_            | 0.851 ±0.002     | −0.063 ±0.051     | 0.700 ±0.244     | 0.000 ±0.088     | 0.014 ±0.144     |
+| **+ CEO _(shared, final)_** | **0.839 ±0.010** | **−0.035 ±0.038** | **0.796 ±0.223** | **0.046 ±0.067** | **0.096 ±0.109** |
 
 > _"shared"_ = the ADB and CEO stages are model-agnostic and therefore identical
 > for RF, XGBoost, LightGBM and TabNet. Only the Baseline and Reweighing stages
 > are model-specific.
 
-After mitigation, SPD, AOD and EOD fall within their fair thresholds and DI
-reaches the ≈ 0.80 boundary, at a modest ~2–3 point accuracy cost. See
+After mitigation, mean SPD, AOD and EOD fall within their fair thresholds and
+mean DI (0.796) is just below 0.80, at a ~2–3 point accuracy cost. The spread is
+large, so a single seed can look fair or unfair. See
 [RESULTS_AND_DISCUSSION.md](RESULTS_AND_DISCUSSION.md) for the full analysis.
 
 ---
@@ -109,13 +117,16 @@ reaches the ≈ 0.80 boundary, at a modest ~2–3 point accuracy cost. See
 
 FairLens evaluates under a stricter protocol than a single train/test run:
 
-- **Strict data isolation** — one stratified 60/10/30 train/validation/test
-  split; Reweighing, SMOTE and the model fit on training data only; CEO's cost
-  constraint is selected on **validation** and applied to **test**. The test set
-  is never used for fitting or selection.
+- **Separate data splits** — a stratified 60/10/30 train/validation/test split
+  for each seed; scaling, Reweighing, SMOTE and the models are fit on training
+  data only; CEO's cost constraint is selected on **validation** and applied to
+  **test**. Limitation: missing-value imputation and label encoding are fitted on
+  the full dataset before the split, so preprocessing is not fully isolated.
 - **Reproducibility** — the split, models, SMOTE, ADB (TensorFlow) and CEO are
   all seeded.
-- **Variance reporting** — metrics are reported as **mean ± std over 5 seeds**.
+- **Variance reporting** — tabular pipeline metrics are reported as **mean ± std
+  over 5 seeds**. The SMOTE study uses the first seed only, and the image
+  extension is a single run.
 - **Do-no-harm guard** — post-processing is skipped (Reweighing retained) when a
   validation group is too small (< 50) or CEO produces a degenerate model.
 - **Degenerate-model guard** — results are flagged when accuracy falls below the
@@ -199,17 +210,19 @@ Open `http://localhost:5173`.
 | --------------------------------------------------------------------------------------- | ------ | ------------ | ---------- | ----------------------------- |
 | [Adult Census](https://archive.ics.uci.edu/ml/datasets/adult)                           | 48,842 | Race         | White      | Income prediction             |
 | [COMPAS](https://github.com/propublica/compas-analysis)                                 | 7,214  | Race         | Caucasian  | Recidivism prediction         |
-| [German Credit](<https://archive.ics.uci.edu/ml/datasets/statlog+(german+credit+data)>) | 1,000  | Age (binary) | Older      | Credit risk                   |
+| [German Credit](<https://archive.ics.uci.edu/ml/datasets/statlog+(german+credit+data)>) | 1,000  | Age (binary) | 25 or older | Credit risk                   |
 | [Taiwan Credit](https://archive.ics.uci.edu/ml/datasets/default+of+credit+card+clients) | 30,000 | Sex          | Male       | Credit default                |
-| [Fitzpatrick17k](https://github.com/mattgroh/fitzpatrick17k)                            | 16,574 | Skin tone    | FST 1–2    | Dermatology (image extension) |
+| [Fitzpatrick17k](https://github.com/mattgroh/fitzpatrick17k)                            | 16,574 | Skin tone    | FST 1–3    | Dermatology (image extension) |
 
 > ⚠️ Datasets are **not included** in this repository due to size and licensing.
 
+> **Reading the COMPAS, German and Taiwan results:** the positive class there is
+> the adverse outcome (reoffending, bad credit, default). A DI above 1 means the
+> unprivileged group receives _more_ adverse predictions.
+
 ### Image-domain extension (Fitzpatrick17k)
 
-The tabular pipeline does **not** transfer directly to images: AIF360's
-Adversarial Debiasing collapses on high-dimensional ResNet-50 features. We
-therefore **adapt** the framework for the image domain (see
+The framework was **adapted** for the image domain (see
 [notebook/Image_Dataset.ipynb](notebook/Image_Dataset.ipynb)):
 
 - **Pre-processing:** Reweighing (weighted sampler for ResNet fine-tuning)
@@ -218,12 +231,15 @@ therefore **adapt** the framework for the image domain (see
 - **Post-processing:** **group-threshold calibration**, with thresholds
   optimised on the **validation** set and applied to test — *not* AIF360 CEO
 
-This adaptation is a distinct contribution, reported under its own method names.
-Under leakage-free evaluation it **does not achieve fairness** on Fitzpatrick17k
-(DI 0.674 → 0.729, still < 0.8; accuracy 0.903 → 0.795): validation-calibrated
-group thresholds that look fair on validation (DI 0.83) do not generalise to
-test (DI 0.73). The earlier apparent success (DI 0.82) came from tuning the
-thresholds on the test set. Reported as a single-run, preliminary result.
+These are different methods from the tabular pipeline and are named separately.
+
+> ⚠️ **Do not use the image results after the baseline.** The sampling weights were
+> computed from features read in shuffled order but applied to the images in their
+> original order, so they did not match their images. The Reweighing,
+> fairness-loss and threshold stages all depend on that sampler. The figures
+> previously listed here (DI 0.73 and 0.82) are withdrawn until the notebook is
+> fixed and rerun. The baseline (accuracy 0.903, DI 0.674, single run) is not
+> affected by this defect.
 
 ---
 
@@ -269,7 +285,10 @@ TensorFlow (ADB) · imbalanced-learn (SMOTE)
 
 ---
 
-## Citation
+## Authors and Citation
+
+FairLens is the BS Computer Science thesis project of **Abu Zar Farid** and
+**Adeel Haider**, University of Engineering and Technology, Peshawar.
 
 This project replicates:
 
@@ -287,13 +306,23 @@ If you use FairLens:
 
 ```bibtex
 @misc{fairlens2026,
-  title  = {FairLens: A Reproducible Replication and Analysis of a Bias-Mitigation Framework},
-  author = {Adeel Haider},
+  title  = {FairLens: A Reproducible Replication and Critical Analysis of a Three-Stage Bias-Mitigation Framework for AI Systems},
+  author = {Farid, Abu Zar and Haider, Adeel},
   year   = {2026},
-  note   = {Final Year Project},
+  note   = {BS thesis, University of Engineering and Technology, Peshawar},
   url    = {https://github.com/Adeel-Haider-03/Fairlens}
 }
 ```
+
+---
+
+## Corrections
+
+**December 2026.** This README was checked against the code and saved results. The
+authorship, the image results and several findings above were corrected. The
+linked documents (`RESULTS_AND_DISCUSSION.md`, `METHODS_AND_LIMITATIONS.md`,
+`FRAMEWORK_EXPLAINED.md` and `REPORT.md`) keep the original project text and still
+contain some of the earlier wording. Where they differ, follow this README.
 
 ---
 
