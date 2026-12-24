@@ -30,7 +30,6 @@ findings not surfaced in the original study.
 - [Datasets](#datasets)
 - [Pipeline](#pipeline)
 - [Tech Stack](#tech-stack)
-- [Documentation](#documentation)
 - [Authors and Citation](#authors-and-citation)
 - [Corrections](#corrections)
 
@@ -110,8 +109,7 @@ difference without asserting error in a work whose code we cannot inspect.
 
 After mitigation, mean SPD, AOD and EOD fall within their fair thresholds and
 mean DI (0.796) is just below 0.80, at a ~2–3 point accuracy cost. The spread is
-large, so a single seed can look fair or unfair. See
-[RESULTS_AND_DISCUSSION.md](RESULTS_AND_DISCUSSION.md) for the full analysis.
+large, so a single seed can look fair or unfair.
 
 ---
 
@@ -153,9 +151,6 @@ FairLens/
 ├── notebook/
 │   └── Image_Dataset.ipynb         # Image-domain extension (Fitzpatrick17k, ResNet-50)
 │
-├── RESULTS_AND_DISCUSSION.md       # Full results + analysis
-├── METHODS_AND_LIMITATIONS.md      # Methodology + limitations
-├── FRAMEWORK_EXPLAINED.md          # Plain-language explanation
 └── README.md
 ```
 
@@ -300,14 +295,6 @@ TensorFlow (ADB) · imbalanced-learn (SMOTE)
 
 ---
 
-## Documentation
-
-- [RESULTS_AND_DISCUSSION.md](RESULTS_AND_DISCUSSION.md) — full results and analysis
-- [METHODS_AND_LIMITATIONS.md](METHODS_AND_LIMITATIONS.md) — methodology and limitations
-- [FRAMEWORK_EXPLAINED.md](FRAMEWORK_EXPLAINED.md) — plain-language explanation
-
----
-
 ## Authors and Citation
 
 FairLens is the BS Computer Science thesis project of **Abu Zar Farid** and
@@ -342,10 +329,7 @@ If you use FairLens:
 ## Corrections
 
 **December 2026.** This README was checked against the code and saved results. The
-authorship, the image results and several findings above were corrected. The
-linked documents (`RESULTS_AND_DISCUSSION.md`, `METHODS_AND_LIMITATIONS.md`,
-`FRAMEWORK_EXPLAINED.md` and `REPORT.md`) keep the original project text and still
-contain some of the earlier wording. Where they differ, follow this README.
+authorship, the image results and several findings above were corrected.
 
 ---
 
