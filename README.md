@@ -85,8 +85,10 @@ difference without asserting error in a work whose code we cannot inspect.
    difference is unknown.
 8. **A "do-no-harm" guard is required** for small datasets (e.g. German Credit),
    where post-processing otherwise collapses the model.
-9. **The image extension is inconclusive.** A data-ordering defect affects every
-   stage after the baseline, so those results should not be used. See
+9. **On images, the adapted methods did not achieve fairness** (preliminary,
+   single runs). DI moved closer to parity (0.67 → 0.73) while SPD moved further
+   away (−0.04 → −0.08) and accuracy fell by 11 points. The Reweighing step had
+   no effect because of a defect. See
    [Image-domain extension](#image-domain-extension-fitzpatrick17k).
 
 ---
@@ -225,7 +227,8 @@ Open `http://localhost:5173`.
 The framework was **adapted** for the image domain (see
 [notebook/Image_Dataset.ipynb](notebook/Image_Dataset.ipynb)):
 
-- **Pre-processing:** Reweighing (weighted sampler for ResNet fine-tuning)
+- **Pre-processing:** Reweighing (weighted sampler for ResNet fine-tuning) — had
+  no effect, see the note below
 - **In-processing:** a **fairness-regularised loss** (weighted cross-entropy +
   demographic-parity + soft equalised-odds penalties) — *not* AIF360 ADB
 - **Post-processing:** **group-threshold calibration**, with thresholds
@@ -233,13 +236,30 @@ The framework was **adapted** for the image domain (see
 
 These are different methods from the tabular pipeline and are named separately.
 
-> ⚠️ **Do not use the image results after the baseline.** The sampling weights were
-> computed from features read in shuffled order but applied to the images in their
-> original order, so they did not match their images. The Reweighing,
-> fairness-loss and threshold stages all depend on that sampler. The figures
-> previously listed here (DI 0.73 and 0.82) are withdrawn until the notebook is
-> fixed and rerun. The baseline (accuracy 0.903, DI 0.674, single run) is not
-> affected by this defect.
+| Setting (test set)                        | Accuracy | Balanced acc. | SPD    | DI    |
+| ----------------------------------------- | -------- | ------------- | ------ | ----- |
+| Baseline ResNet-50                        | 0.903    | 0.743         | −0.038 | 0.674 |
+| Fairness-regularised loss + class weights | 0.888    | 0.764         | −0.054 | 0.648 |
+| + Group thresholds (from validation)      | 0.795    | 0.795         | −0.084 | 0.729 |
+
+These methods did not achieve fairness on Fitzpatrick17k. The thresholds looked
+fair by DI on validation (0.825) but not on test (0.729). Separately, four SMOTE
+variants on ResNet features with logistic regression all widened the skin-tone
+gap (DI 0.52–0.61).
+
+> ⚠️ **How to read these results**
+>
+> - **Preliminary:** one run per method. A second baseline run gave DI 0.604, so
+>   small differences mean little. No clinical claims.
+> - **Reweighing had no effect:** its sampling weights were computed in shuffled
+>   order and applied to the wrong images. Its result is left out, and these runs
+>   say nothing about whether Reweighing helps or harms image models. The other
+>   steps used correct labels and skin tones.
+> - **Accuracy:** the final 0.795 is below always predicting "not malignant"
+>   (about 0.86).
+> - **Notebook version:** the notebook in this repository is an earlier version.
+>   Its saved outputs match the baseline and SMOTE figures, but not the last two
+>   table rows, the validation DI or the second baseline run.
 
 ---
 
